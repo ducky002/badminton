@@ -70,6 +70,10 @@ class BookingSiteClient:
     def __init__(self, settings: Settings):
         self.settings = settings
 
+    def _wait_after_action(self, page: Page, label: str, ms: int = 700) -> None:
+        print(f"[WAIT] {label}: {ms}ms")
+        page.wait_for_timeout(ms)
+
     def test_login(self) -> LoginResult:
         self.settings.validate_login()
         print("[TEST_LOGIN] Starting login test...")
@@ -393,6 +397,7 @@ class BookingSiteClient:
                     "selector => document.querySelector(selector).click()",
                     self.settings.badminton_menu_selector,
                 )
+                self._wait_after_action(page, "after BADMINTON click")
                 page.wait_for_load_state("domcontentloaded")
                 page.wait_for_load_state("networkidle")
                 page.wait_for_timeout(400)
@@ -403,6 +408,7 @@ class BookingSiteClient:
                     page.locator(
                         "#LeftPanel_LeftPanelContent_RadioButtonsGroupBox_ASPxButton3_CD"
                     ).click()
+                self._wait_after_action(page, "after Day button click")
                 page.wait_for_load_state("networkidle")
                 print("[BOOK_COURT] Day view active ✓")
 
@@ -411,6 +417,7 @@ class BookingSiteClient:
                     "selector => document.querySelector(selector).click()",
                     self.settings.calendar_today_button_selector,
                 )
+                self._wait_after_action(page, "after Today click")
                 page.wait_for_timeout(600)
                 print("[BOOK_COURT] Today clicked ✓")
 
@@ -465,6 +472,7 @@ class BookingSiteClient:
                     f"[BOOK_COURT] Date selected ✓  "
                     f"todayIdx={cal.get('todayIdx')} targetId={cal.get('targetId')}"
                 )
+                self._wait_after_action(page, "after date selection")
                 page.wait_for_timeout(700)
                 page.wait_for_load_state("networkidle")
 
@@ -522,8 +530,9 @@ class BookingSiteClient:
                         y = box["y"] + box["height"] / 2
 
                         page.mouse.move(x, y)
-                        page.wait_for_timeout(100)
+                        self._wait_after_action(page, "after mouse move to cell", 250)
                         page.mouse.dblclick(x, y, delay=80)
+                        self._wait_after_action(page, "after cell double click", 1200)
 
                     except (PlaywrightTimeoutError, Error, Exception) as e:
                         court_status[bc.court] = False
@@ -578,7 +587,7 @@ class BookingSiteClient:
                     print(
                         f"[BOOK_COURT] End time set to '{bc.end_time_str}' ✓  (court {bc.court})"
                     )
-                    page.wait_for_timeout(300)
+                    self._wait_after_action(page, "after popup end-time fill", 500)
 
                     # Click OK via Playwright locator — waits for actionability properly.
                     print(f"[BOOK_COURT] Clicking OK to create booking (court {bc.court})")
@@ -589,6 +598,7 @@ class BookingSiteClient:
                         print(f"[BOOK_COURT] ERROR clicking OK for court {bc.court}: {e}")
                         continue
 
+                    self._wait_after_action(page, "after OK click", 1000)
                     page.wait_for_load_state("networkidle")
                     court_status[bc.court] = True
                     print(f"[BOOK_COURT] Booking created ✓  (court {bc.court})")
@@ -682,10 +692,12 @@ class BookingSiteClient:
         print(f"[LOGIN] Filling username with selector: {self.settings.login_username_selector}")
         page.locator(self.settings.login_username_selector).fill(self.settings.booking_username)
         print("[LOGIN] Username filled ✓")
+        self._wait_after_action(page, "after username fill")
         
         print(f"[LOGIN] Filling password with selector: {self.settings.login_password_selector}")
         page.locator(self.settings.login_password_selector).fill(self.settings.booking_password)
         print("[LOGIN] Password filled ✓")
+        self._wait_after_action(page, "after password fill")
         
         # Click submit - simple direct click like console
         print("[LOGIN] Waiting 500ms before submit click...")
@@ -694,6 +706,7 @@ class BookingSiteClient:
         print(f"[LOGIN] Clicking submit button with selector: {self.settings.login_submit_selector}")
         page.evaluate("selector => document.querySelector(selector).click()", self.settings.login_submit_selector)
         print("[LOGIN] Submit clicked ✓")
+        self._wait_after_action(page, "after submit click", 1000)
         
         print("[LOGIN] Waiting for networkidle after submit...")
         page.wait_for_load_state("networkidle")
